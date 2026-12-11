@@ -251,7 +251,34 @@ Day7.5_Total_2,S4,Day7.5_Total
 
 `meta.data_all.csv` lists the sample grouping for the complete dataset reported in the accompanying paper (22 samples across all time points and sorted populations). It uses the same three columns as `meta.data.csv` and is provided as a reference for the full study design.
 
-The `meta.data.csv` used by the demo run covers only the 7 samples included in `rawdata/` and `expected_results/` (Input, Day7.5_Total and Day7.5_Tpex), so that the example can be reproduced in full. To analyse the whole dataset, replace `meta.data.csv` with `meta.data_all.csv` once the corresponding FASTQ files are in place.
+The `meta.data.csv` used by the demo run covers only the 7 samples included in `rawdata/` and `expected_results/` (Input, Day7.5_Total and Day7.5_Tpex), so that the example can be reproduced in full.
+
+#### Analysing the complete dataset
+
+The complete dataset is deposited in GEO under accession [GSE346314](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE346314). To run the workflow on it, download the data and reorganise it into the layout the pipeline expects:
+
+1. Download the FASTQ files for the 22 samples from GSE346314. Only the R1 files are used by the workflow.
+2. Create one subdirectory per sample under `rawdata/`, named with the `sample_number` value of that sample in `meta.data_all.csv` (`S1` … `S22`).
+3. Rename each R1 file to `<sample_number>_1.fq.gz` and place it in its own subdirectory, so that the layout becomes:
+
+```text
+rawdata/
+├── S1/
+│   └── S1_1.fq.gz
+├── S2/
+│   └── S2_1.fq.gz
+├── ...
+└── S22/
+    └── S22_1.fq.gz
+```
+
+4. Replace `meta.data.csv` with `meta.data_all.csv`, keeping the file name the pipeline reads:
+
+```bash
+cp meta.data_all.csv meta.data.csv
+```
+
+> **Important:** both the subdirectory name and the file prefix must equal the `sample_number` value. `scripts/run_cutadapt.sh` derives the trimmed file name from the input file name (`cutadapt/<sample_number>_1.trm.fq.gz`), and `scripts/screening_run_all.py` then locates those trimmed files using the `sample_number` column of the metadata file. If the two disagree, the downstream step stops with a missing-file error.
 
 ### sgRNA library file
 
