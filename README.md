@@ -1,75 +1,38 @@
 # CRISPR screening data analysis
 
-A computational workflow for pooled CRISPR screen sequencing analysis. The workflow extracts sgRNA spacer sequences from FASTQ files, quantifies sgRNA abundance with [MAGeCK](https://sourceforge.net/p/mageck/), performs all pairwise enrichment/depletion analyses, and generates quality-control plots and summary reports.
+A computational workflow for pooled CRISPR screen sequencing data. It extracts sgRNA spacer sequences from raw FASTQ files, quantifies sgRNA abundance with [MAGeCK](https://sourceforge.net/p/mageck/), runs every directional pairwise enrichment/depletion comparison defined by your sample metadata, and generates quality-control plots and summary reports with [MAGeCKFlute](https://bioconductor.org/packages/MAGeCKFlute/).
 
-## Quality thresholds and read preprocessing
+Everything you need is in this README. The `docs/` folder holds the same information in separate files for reference and can be ignored.
 
-Before running your own analysis, confirm that the sequencing quality of every library meets the reference threshold: the percentage of raw bases with a Phred quality score of at least 30 (Q30) is above 85%. This value is determined before starting the workflow and is not computed by the pipeline.
+---
 
-The thresholds applied to the reads before `mageck count` are:
+## Contents
 
-| Stage | Threshold | Where |
-|-------|-----------|-------|
-| Raw sequencing | Q30 > 85% of raw bases (reference) | Manual pre-check, not computed by the pipeline |
-| Adapter matching | Maximum error rate of 10% against either flank (`-e 0.1`) | `scripts/run_cutadapt.sh` |
-| Base quality | Phred score below 20 trimmed from the 3′ end (`-q 20`) | `scripts/run_cutadapt.sh` |
-| Flank requirement | Both flanks must be found, otherwise the read is discarded (`--discard-untrimmed`) | `scripts/run_cutadapt.sh` |
-| Spacer length | Spacers shorter than 10 nt after trimming are removed (`--minimum-length 10`) | `scripts/run_cutadapt.sh` |
+- [What this workflow does](#what-this-workflow-does)
+- [Quick start](#quick-start)
+- [Installation](#installation)
+- [Input files](#input-files)
+- [Running the analysis step by step](#running-the-analysis-step-by-step)
+- [Output files](#output-files)
+- [Analysing the complete dataset (GEO GSE346314)](#analysing-the-complete-dataset-geo-gse346314)
+- [Quality thresholds](#quality-thresholds)
+- [Troubleshooting and notes](#troubleshooting-and-notes)
+- [Citation](#citation)
+- [License](#license)
 
-Read 1 sequences are processed with Cutadapt to extract spacer sequences. The adapter is passed as a linked adapter (`-g`), so both flanking sequences are required and the spacer between them is kept; `-e 0.1` allows a maximum error rate of 10% when matching either flank, `-q 20` trims low-quality bases from the 3′ end of the reads, `--discard-untrimmed` discards reads in which the flanks were not found, and `--minimum-length 10` removes sequences shorter than 10 nucleotides after trimming. This pre-filtering reduces non-informative reads entering downstream analysis. The extracted spacer sequences are then matched to the sgRNA library using MAGeCK.
+---
 
-> **Note:** Library quality *after* counting is reported by `scripts/plot_library_qc.py` (per-sample read-count KDE, skew ratio and Lorenz AUC plots) and by MAGeCKFlute (mapping rate, missed sgRNA ratio and Gini index).
-
-## Quick start
-
-```bash
-# 1. Clone and enter the repository
-git clone https://github.com/li1311139481/CRISPR-screening-data-analysis.git
-cd CRISPR-screening-data-analysis
-DIR=$(pwd)
-
-# 2. Install conda environment
-conda env create -f environment.yml
-conda activate crispr-screen-analysis
-
-# Before continuing, make sure `python` itself resolves into this environment
-# (another tool's python earlier in PATH would show up here instead):
-python -c "import sys; print(sys.executable)"
-
-# If MAGeCKFlute fails to install via conda, install from Bioconductor:
-# Rscript -e 'BiocManager::install("MAGeCKFlute")'
-
-# 3. Prepare your own project data (see Input files below):
-#    - rawdata/<sample_number>/<sample_number>_1.fq.gz
-#    - meta.data.csv
-
-# 4. Run the full analysis. ${DIR} is your project directory containing
-#    rawdata/ + meta.data.csv.
-bash examples/demo_run.sh ${DIR}
-sbatch run.slurm
-
-# After the Slurm job finishes, these outputs are produced automatically:
-#   - per-comparison MAGeCK count/test results
-#   - per-comparison MAGeCKFlute reports (VolcanoView.pdf, QC plots, ...)
-#   - per-sample library QC plots at the project root (library_qc_<sample>.pdf)
-#   - a merged all-samples count table at all_samples.count.txt
-#
-# 5. (Optional) Re-generate figures on demand. See "Step 4: Batch plotting" below.
-python3 scripts/plot_library_qc.py -i ${DIR}/all_samples.count.txt --all -o ${DIR}/
-python3 scripts/postprocess.py -d ${DIR} -n TF --flute-only
-```
-
-## Workflow
+## What this workflow does
 
 ```
   Raw FASTQ                    meta.data.csv
        │                             │
        ▼                             │
   ┌──────────┐                       │
-  │ cutadapt  │  extract sgRNA       │
-  │   (R1)    │  spacer sequences    │
+  │ cutadapt │  extract sgRNA        │
+  │   (R1)   │  spacer sequences     │
   └────┬─────┘                       │
-       │  *.trm.fq.gz                │
+       │  cutadapt/*.trm.fq.gz       │
        ▼                             ▼
   ┌──────────────────────────────────────┐
   │        screening_run_all.py          │
@@ -79,142 +42,118 @@ python3 scripts/postprocess.py -d ${DIR} -n TF --flute-only
                    │  (parallel, per comparison)
                    ▼
   ┌──────────────────────────────────────┐
-  │           mageck.py                  │
-  │  ┌──────────┐   ┌──────────┐         │
-  │  │  count   │ → │   test   │         │
-  │  └──────────┘   └────┬─────┘         │
-  │                      │ writes run_flute.sh per comparison │
-  └──────────────────────┼────────────────┘
-                         ▼
+  │              mageck.py               │
+  │   count → test                       │
+  │   writes run_flute.sh per comparison │
+  └────────────────┬─────────────────────┘
+                   ▼
   ┌──────────────────────────────────────┐
   │           postprocess.py             │
-  │  - merge all count tables            │
-  │    -> all_samples.count.txt          │
+  │  - merge counts → all_samples.count  │
   │  - per-sample library QC             │
-  │    (plot_library_qc.py, overwrites)  │
   │  - per-comparison MAGeCKFlute report │
-  │    (mageck_flute.R via run_flute.sh) │
   └──────────────────────────────────────┘
 ```
+
+For `n` sample groups the pipeline generates `n × (n - 1)` directional comparisons. With the demo metadata (Input, Day7.5_Total, Day7.5_Tpex) that is 6 comparisons.
+
+---
+
+## Quick start
+
+```bash
+# 1. Clone the repository
+git clone https://github.com/li1311139481/CRISPR-screening-data-analysis.git
+cd CRISPR-screening-data-analysis
+DIR=$(pwd)
+
+# 2. Create the conda environment
+conda env create -f environment.yml
+conda activate crispr-screen-analysis
+
+#    Confirm that `python` resolves into this environment. An unrelated
+#    tool earlier in PATH can shadow it, and the pipeline would then run
+#    under the wrong interpreter.
+python -c "import sys; print(sys.executable)"
+
+# 3. Run the demo on the 7 downsampled samples shipped in rawdata/
+bash examples/demo_run.sh ${DIR}
+
+# 4. Submit the generated job
+sbatch run.slurm        # Slurm cluster
+bash run.slurm          # no Slurm: run.slurm is plain bash
+
+# Outputs: per-comparison directories TF_<groupA>.vs.<groupB>/,
+#          all_samples.count.txt, library_qc_<sample>.pdf
+```
+
+To analyse your own data, replace `rawdata/` and `meta.data.csv` as described in [Input files](#input-files) before step 3.
+
+---
 
 ## Installation
 
 ### Prerequisites
 
-- Linux server with **Miniconda** or **Anaconda** installed. If you don't have it:
-
-  ```bash
-  wget https://repo.anaconda.com/miniconda/Miniconda3-latest-Linux-x86_64.sh
-  bash Miniconda3-latest-Linux-x86_64.sh
-  # restart shell, then configure channel priority:
-  conda config --add channels conda-forge
-  conda config --add channels bioconda
-  conda config --set channel_priority flexible
-  ```
-
-- **Slurm** for job scheduling (usually pre-installed on HPC clusters).
-
-### Create environment
+A Linux machine with **Miniconda** or **Anaconda**. If it is not installed:
 
 ```bash
-cd /path/to/CRISPR-screening-data-analysis
+wget https://repo.anaconda.com/miniconda/Miniconda3-latest-Linux-x86_64.sh
+bash Miniconda3-latest-Linux-x86_64.sh
+# restart the shell, then:
+conda config --add channels conda-forge
+conda config --add channels bioconda
+conda config --set channel_priority flexible
+```
+
+**Slurm** is optional. It is used when available, and the generated `run.slurm` also runs as a plain bash script without it.
+
+### Create the environment
+
+```bash
 conda env create -f environment.yml
 conda activate crispr-screen-analysis
 ```
 
-### Verify
+The environment pins the versions used to produce `expected_results/`:
+
+| Software | Version |
+|---|---|
+| Python | 3.10 |
+| MAGeCK | 0.5.9.5 |
+| R | 4.4 |
+| MAGeCKFlute | 2.9.0 |
+| clusterProfiler | 4.14.0 |
+| org.Mm.eg.db | 3.20.0 |
+| cutadapt, GNU parallel | unpinned |
+
+Python packages: `pandas`, `numpy`, `matplotlib`, `scipy`. R packages: `ggplot2`, `dplyr`, `data.table`, `scales`, `MAGeCKFlute`, `clusterProfiler`, `org.Mm.eg.db`. All of them are declared in `environment.yml`.
+
+If MAGeCKFlute fails to install through conda, install it from Bioconductor instead:
 
 ```bash
-cutadapt --version             # any (no specific version pinned)
-mageck --version               # 0.5.9.5
-parallel --version             # any
+Rscript -e 'BiocManager::install("MAGeCKFlute")'
+```
+
+`requirements.txt` is a lightweight alternative when you only need the Python components and prefer to manage MAGeCK and R yourself.
+
+### Verify the installation
+
+```bash
+cutadapt --version
+mageck --version                                                 # 0.5.9.5
+parallel --version
 python -c "import pandas; print('pandas', pandas.__version__)"
 Rscript -e 'library(MAGeCKFlute); message("OK")'
 ```
 
-## Repository structure
-
-```text
-CRISPR-screening-data-analysis/
-├── README.md
-├── LICENSE
-├── .gitignore
-├── meta.data.csv
-├── meta.data_all.csv
-├── environment.yml
-├── requirements.txt
-├── scripts/
-│   ├── run_cutadapt.sh             # Step 1: sgRNA spacer extraction
-│   ├── screening_run_all.py        # Step 2: pairwise comparison generator
-│   ├── mageck.py                   # Step 2 (worker): MAGeCK count + test
-│   ├── postprocess.py              # Step 2 (worker): merge counts + library QC + MAGeCKFlute
-│   ├── mageck_flute.R              # MAGeCKFlute QC & visualization (R)
-│   └── plot_library_qc.py          # Library QC: KDE / Skew ratio / AUC plots
-├── config/
-│   ├── TF_library.csv
-│   └── TF_library_control_id.txt
-├── rawdata/
-│   ├── S1/
-│   │   └── S1_1.fq.gz
-│   ├── S2/
-│   │   └── S2_1.fq.gz
-│   └── ...
-├── examples/
-│   ├── demo_project_structure.txt  # Expected project directory layout
-│   ├── demo_run.sh                 # Example run script
-│   └── expected_outputs.txt        # Expected output files per comparison
-├── docs/
-│   ├── protocol_analysis.md
-│   ├── input_files.md
-│   └── output_files.md
-├── expected_results/               # Reference outputs of the demo run (per comparison)
-│   ├── TF_<groupA>.vs.<groupB>/
-│   └── library_qc_<sample>_<n>.pdf
-└── results/
-    └── README.md
-```
-
-> **Note:** The `rawdata/` files in this repository are **downsampled demo data** (80万 reads per sample) for testing the workflow. Full-size data should be prepared following the layout described in [Input files](#input-files).
-
-> **Note:** `expected_results/` holds the complete output of the workflow run on the demo data (MAGeCK count/test tables, MAGeCKFlute PDF reports and library QC plots), so a new run can be diffed against it. These files are tracked on purpose and are exempt from the output-ignoring rules in `.gitignore`.
-
-## Requirements
-
-| Software | Version | Purpose |
-|----------|---------|---------|
-| cutadapt | any | sgRNA spacer extraction |
-| MAGeCK | >= 0.5.9 | sgRNA count and statistical test |
-| Python | >= 3.10 | Workflow orchestration |
-| R | >= 4.4 | MAGeCKFlute QC and visualization |
-| GNU parallel | any | Parallel job execution |
-| Slurm | any | HPC job scheduling |
-
-### Python packages
-
-| Package | Purpose |
-|---------|---------|
-| pandas | Data manipulation |
-| numpy | Numerical computation |
-| matplotlib | Volcano plot generation |
-| scipy | Library QC density estimation |
-
-All Python packages above are already declared in `environment.yml`, so `conda env create -f environment.yml` sets everything up. `requirements.txt` is provided as a lightweight alternative (e.g. `pip install -r requirements.txt`) when you only need the Python components and will manage MAGeCK/R separately.
-
-### R packages
-
-| Package | Purpose |
-|---------|---------|
-| ggplot2 | Plotting |
-| org.Mm.eg.db | Mouse gene annotation |
-| clusterProfiler | Gene ID conversion |
-| dplyr | Data manipulation |
-| data.table | Fast data I/O |
-| scales | Axis label formatting |
-| MAGeCKFlute | QC plots and volcano plots |
+---
 
 ## Input files
 
 ### Project directory layout
+
+The pipeline expects a project directory containing `rawdata/` and a metadata file. The repository itself is a valid project directory, which is why `${DIR}` can be `$(pwd)`.
 
 ```text
 project/
@@ -223,21 +162,35 @@ project/
 │   │   └── S1_1.fq.gz
 │   ├── S2/
 │   │   └── S2_1.fq.gz
-│   └── ...
+│   └── ...                          # one subdirectory per sample
 └── meta.data.csv
 ```
 
-### meta.data.csv
+### Raw FASTQ files
+
+Three rules, all mandatory:
+
+1. **One subdirectory per sample** under `rawdata/`.
+2. **The subdirectory name equals the sample's `sample_number`** in the metadata file (`S1`, `S2`, …).
+3. **The file name is `<sample_number>_1.fq.gz`**. Only the R1 file is read; R2 is not used by this workflow.
+
+Why the names matter: `run_cutadapt.sh` derives the trimmed file name from the input file name, producing `cutadapt/<sample_number>_1.trm.fq.gz`, and `screening_run_all.py` afterwards looks up those trimmed files using the `sample_number` column of the metadata. If the file name and the metadata disagree, the downstream step stops with a missing-file error.
+
+The adapter sequence, `TTGTGGAAAGGACGAAACACCG...GTTTTAGAGCTAGAAATAGCAA`, targets the vector backbone used in this protocol. Adjust it in `scripts/run_cutadapt.sh` if you use a different backbone.
+
+> **Note:** the files in `rawdata/` are **downsampled demo data** (about 800,000 reads per sample) so the example runs quickly. Replace them with full-size data for a real analysis.
+
+### Metadata file — `meta.data.csv`
 
 Three required columns:
 
 | Column | Description | Example |
-|--------|-------------|---------|
-| `sample_name` | Biological replicate label for MAGeCK | `Input_1` |
-| `sample_number` | Sample ID matching FASTQ subdirectory | `S1` |
-| `group_name` | Biological group for pairwise comparisons | `Input` |
+|---|---|---|
+| `sample_name` | Biological replicate label used by MAGeCK | `Day7.5_Tpex_1` |
+| `sample_number` | Sample ID; must match the `rawdata/` subdirectory and FASTQ prefix | `S6` |
+| `group_name` | Biological group; every group is compared against every other group | `Day7.5_Tpex` |
 
-Example:
+Example — the 7-sample metadata used by the demo:
 
 ```csv
 sample_name,sample_number,group_name
@@ -245,21 +198,196 @@ Input_1,S1,Input
 Input_2,S2,Input
 Day7.5_Total_1,S3,Day7.5_Total
 Day7.5_Total_2,S4,Day7.5_Total
+Day7.5_Total_3,S5,Day7.5_Total
+Day7.5_Tpex_1,S6,Day7.5_Tpex
+Day7.5_Tpex_2,S7,Day7.5_Tpex
 ```
 
-### meta.data_all.csv
+Replicates of the same group share a `group_name`. Every pair of distinct groups becomes two directional comparisons (A vs B and B vs A), so three groups produce 6 comparisons.
 
-`meta.data_all.csv` lists the sample grouping for the complete dataset reported in the accompanying paper (22 samples across all time points and sorted populations). It uses the same three columns as `meta.data.csv` and is provided as a reference for the full study design.
+### Gene grouping reference — `meta.data_all.csv`
 
-The `meta.data.csv` used by the demo run covers only the 7 samples included in `rawdata/` and `expected_results/` (Input, Day7.5_Total and Day7.5_Tpex), so that the example can be reproduced in full.
+`meta.data_all.csv` contains the sample grouping for the **complete dataset reported in the accompanying paper**: 22 samples spread over two time points (Day 7.5 and Day 12) and their sorted populations — Total, Tpex, Tex, Texeff-like(-fb) and Texterm(-fb) — plus the Input library. It uses the same three columns and is included so readers can see the full experimental design.
 
-#### Analysing the complete dataset
+It is a reference file, not the file the pipeline reads. `meta.data.csv` is what the scripts load by default, and in this repository it covers only the 7 samples that have FASTQ files in `rawdata/`. To analyse the full dataset, follow [Analysing the complete dataset](#analysing-the-complete-dataset-geo-gse346314).
 
-The complete dataset is deposited in GEO under accession [GSE346314](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE346314). To run the workflow on it, download the data and reorganise it into the layout the pipeline expects:
+### sgRNA library file — `config/TF_library.csv`
 
-1. Download the FASTQ files for the 22 samples from GSE346314. Only the R1 files are used by the workflow.
-2. Create one subdirectory per sample under `rawdata/`, named with the `sample_number` value of that sample in `meta.data_all.csv` (`S1` … `S22`).
-3. Rename each R1 file to `<sample_number>_1.fq.gz` and place it in its own subdirectory, so that the layout becomes:
+Three comma-separated columns, **no header row**:
+
+```csv
+MEM.mAebp1.g1101,TATGCCAGGAGTACCGCGAT,Aebp1
+MEM.mAebp1.g1102,GATGTACACCAATGGCTACG,Aebp1
+MEM.mAebp1.g1103,TGGACACCCGAAGGACAACT,Aebp1
+```
+
+The bundled `config/TF_library.csv` describes the transcription-factor library used in this study: **3,560 sgRNAs targeting 815 mouse transcription factors, plus 300 non-targeting controls**. Replace it with your own library annotation before running your own screen.
+
+### Control sgRNA file — `config/TF_library_control_id.txt`
+
+A single column with header `Name`, listing the non-targeting control sgRNA IDs. Every ID must also appear in the first column of the library file.
+
+```text
+Name
+Neg_control_1
+Neg_control_2
+...
+```
+
+These IDs are passed to `mageck test` as `--control-sgrna` and are used to calibrate the null distribution.
+
+---
+
+## Running the analysis step by step
+
+The demo script `examples/demo_run.sh` performs steps 1 and 2 in one call. Run the steps individually when you want more control.
+
+### Step 1 — Extract sgRNA spacers with cutadapt
+
+```bash
+DIR=/path/to/project
+bash scripts/run_cutadapt.sh ${DIR} 32      # 32 = threads
+```
+
+The script reads `rawdata/*/*_1.f*q.gz`, extracts the spacer between the two adapter flanks, and writes `cutadapt/<sample_number>_1.trm.fq.gz`.
+
+### Step 2 — Generate and run all pairwise MAGeCK comparisons
+
+```bash
+python3 scripts/screening_run_all.py \
+    -d ${DIR} \
+    -l config/TF_library.csv \
+    -c config/TF_library_control_id.txt \
+    -p 8 \
+    -n TF \
+    --with-postprocess \
+    --submit
+```
+
+| Flag | Description |
+|---|---|
+| `-d` | Project directory containing `cutadapt/` |
+| `-l` | sgRNA library annotation (CSV) |
+| `-c` | Control sgRNA ID list |
+| `-m` | Metadata CSV path (default: `DIR/meta.data.csv`) |
+| `-n` | Prefix for result directory names |
+| `-p` | Number of parallel MAGeCK jobs |
+| `--with-postprocess` | After count/test, also merge counts, run library QC and generate MAGeCKFlute reports |
+| `--submit` | Submit the Slurm job automatically; without Slurm it prints run instructions instead of failing |
+| `--nodelist` | Slurm nodelist (e.g. `node2`) |
+| `--partition` | Slurm partition (omit for the cluster default) |
+| `--python` | Interpreter embedded in the generated commands (default: the interpreter running the script, i.e. `sys.executable`) |
+| `--mageck-wrapper` | Path to `mageck.py` (default: auto-detect) |
+
+The script writes `commands.sh` and `run.slurm` and, if `--submit` is given, submits the job. A comparison that already has `VolcanoView.pdf` is skipped, so an interrupted run can be restarted safely without recomputing finished comparisons.
+
+> **Tip:** always call the scripts with an explicit `python3`. On some servers an unrelated tool earlier in `PATH` provides a `python` that is still Python 2, and the script then fails with a `SyntaxError` on its first type annotation. The `--python` option is only needed when the interpreter's absolute path is not visible on the compute nodes.
+
+#### Running without Slurm
+
+Apart from its `#SBATCH` comment lines, `run.slurm` is an ordinary bash script:
+
+```bash
+bash run.slurm
+```
+
+This runs the same two stages as a Slurm submission. Doing it by hand is equivalent:
+
+```bash
+# 1) MAGeCK count/test (GNU parallel, -p jobs at a time)
+parallel --jobs 8 < ${DIR}/commands.sh
+
+# no GNU parallel? run sequentially
+bash ${DIR}/commands.sh
+
+# 2) post-processing (only when --with-postprocess was used)
+python3 scripts/postprocess.py -d ${DIR} -n TF --qc --flute
+```
+
+`sbatch` is auto-detected. If it is missing from `PATH` (workstation, local server, container), `--submit` prints a warning and the same instructions, then exits successfully.
+
+### Step 3 — Inspect the results
+
+Each comparison is written to a directory named `{prefix}_{treatment}.vs.{control}/`, for example `TF_Day7.5_Total.vs.Input/`. See [Output files](#output-files) for the full list.
+
+### Step 4 — Re-generate figures on demand
+
+`run.slurm` already produces every figure. To rebuild them later without rerunning MAGeCK:
+
+**All-samples library QC** — one PDF per sample, written to the project root:
+
+```bash
+python3 scripts/plot_library_qc.py \
+  -i ${DIR}/all_samples.count.txt \
+  --all \
+  -o ${DIR}/
+```
+
+**MAGeCKFlute report for every comparison:**
+
+```bash
+python3 scripts/postprocess.py -d ${DIR} -n TF --flute-only
+```
+
+Both commands overwrite existing PDFs, so there is no need to delete old output first.
+
+For a single comparison, run that comparison's own generated script:
+
+```bash
+Rscript scripts/mageck_flute.R ${DIR}/TF_Day7.5_Total.vs.Input/ \
+  Input_1,Input_2,Day7.5_Total_1,Day7.5_Total_2,Day7.5_Total_3 Day7.5_Total.vs.Input
+```
+
+---
+
+## Output files
+
+### Per comparison
+
+Each of the `n × (n - 1)` comparisons gets its own directory with these files:
+
+| File | Description |
+|---|---|
+| `*_count.count.txt` | Raw sgRNA count matrix |
+| `*_count.count_normalized.txt` | Normalized count matrix |
+| `*_count.countsummary.txt` | Mapping rate, total sgRNAs, zero-count sgRNAs, Gini index |
+| `*_count.log` | MAGeCK count log |
+| `*_test.gene_summary.txt` | Gene-level RRA statistics |
+| `*_test.sgrna_summary.txt` | sgRNA-level statistics |
+| `*_test.log` | MAGeCK test log |
+| `*_gene_summary.csv` | Full gene summary with ENTREZID annotation |
+| `*_mix_gene_summary.csv` | Unified positive/negative gene summary |
+| `MapRatesView.pdf` | sgRNA mapping rate |
+| `GiniIndexView.pdf` | Read distribution evenness |
+| `MissedsgRNAView.pdf` | Missed sgRNA ratio |
+| `VolcanoView.pdf` | Volcano plot — **also the completion marker** |
+| `*_MAGeCKFlute_report.pdf` | Integrated report |
+| `run_flute.sh` | The MAGeCKFlute command for this comparison |
+
+### Project level
+
+| File | Description |
+|---|---|
+| `all_samples.count.txt` | Merged sgRNA count table across all samples |
+| `library_qc_<sample>.pdf` | Per-sample library QC: read-count KDE, skew ratio, Lorenz AUC |
+| `commands.sh` | All MAGeCK commands, one per line |
+| `run.slurm` | Job script wrapping `commands.sh` and post-processing |
+
+### Reference output
+
+`expected_results/` contains the complete output of the workflow run on the demo data: 6 comparison directories plus the 7 per-sample library QC plots. Diff a new run against it to confirm your installation reproduces the published results. These files are tracked on purpose and are exempt from the output-ignoring rules in `.gitignore`.
+
+---
+
+## Analysing the complete dataset (GEO GSE346314)
+
+The full dataset behind the accompanying paper is deposited in GEO under accession **[GSE346314](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE346314)** — 22 samples: the Input library, Day 7.5 and Day 12 samples of the Total population, and the sorted Tpex, Tex, Texeff-like(-fb) and Texterm(-fb) populations. The repository ships only 7 downsampled samples so the demo stays small.
+
+To run the workflow on the complete dataset:
+
+**1. Download the FASTQ files** for the 22 samples from GSE346314. Only R1 files are used.
+
+**2. Reorganise them into the layout the pipeline expects.** Create one subdirectory per sample under `rawdata/`, named with that sample's `sample_number` from `meta.data_all.csv` (`S1` … `S22`), and rename each R1 file to `<sample_number>_1.fq.gz`:
 
 ```text
 rawdata/
@@ -272,216 +400,126 @@ rawdata/
     └── S22_1.fq.gz
 ```
 
-4. Replace `meta.data.csv` with `meta.data_all.csv`, keeping the file name the pipeline reads:
+Downloads from GEO are normally named after the GSM accession (for example `GSM1234567_S1_R1.fastq.gz`), so renaming is required. A single loop handles it once the files are grouped correctly:
+
+```bash
+# run from the project root; adjust SRC to where the downloads are
+SRC=/path/to/downloaded/fastq
+for n in $(seq 1 22); do
+    mkdir -p rawdata/S${n}
+    mv ${SRC}/S${n}_R1.fastq.gz rawdata/S${n}/S${n}_1.fq.gz
+done
+```
+
+**3. Use the full metadata file.** The scripts read `meta.data.csv`, so point that name at the complete grouping:
 
 ```bash
 cp meta.data_all.csv meta.data.csv
 ```
 
-> **Important:** both the subdirectory name and the file prefix must equal the `sample_number` value. `scripts/run_cutadapt.sh` derives the trimmed file name from the input file name (`cutadapt/<sample_number>_1.trm.fq.gz`), and `scripts/screening_run_all.py` then locates those trimmed files using the `sample_number` column of the metadata file. If the two disagree, the downstream step stops with a missing-file error.
+**4. Continue with the normal workflow** — [Step 1](#step-1--extract-sgrna-spacers-with-cutadapt) onwards. The pipeline now generates `22 × 21 = 462` directional comparisons. Consider raising `-p` for that many jobs.
 
-### sgRNA library file
+> **Important:** the subdirectory name and the FASTQ prefix must both equal the `sample_number` value. This is the single most common reason a run fails at step 2 with a missing-file error.
 
-Three comma-separated columns (no header):
+---
 
-```csv
-sgRNA_ID,spacer_sequence,target_gene
-MEM.Aebp1.g1101,TATGCCAGGAGTACCGCGAT,Aebp1
-MEM.Aebp1.g1102,GATGTACACCAATGGCTACG,Aebp1
-```
+## Quality thresholds
 
-### Control sgRNA file
+### Before you start
 
-Header `Name`, followed by sgRNA IDs matching the library file:
+Confirm that every library meets the sequencing quality reference **Q30 > 85% of raw bases**. This is a manual pre-check performed outside the pipeline (for example with `fastp` or a Phred-based `awk` count); the scripts neither compute nor enforce it.
 
-```text
-Name
-Neg_control_1
-Neg_control_2
-```
+### Applied to each read
 
-## Usage
+The thresholds that `run_cutadapt.sh` applies before `mageck count`:
 
-### Step 1: Extract sgRNA spacers
+| Stage | Threshold | Where |
+|---|---|---|
+| Adapter matching | Max error rate 10% against either flank (`-e 0.1`) | `scripts/run_cutadapt.sh` |
+| Base quality | Phred < 20 trimmed from the 3′ end (`-q 20`) | `scripts/run_cutadapt.sh` |
+| Flank requirement | Both flanks required, otherwise the read is discarded (`--discard-untrimmed`) | `scripts/run_cutadapt.sh` |
+| Spacer length | Spacers < 10 nt after trimming are removed (`--minimum-length 10`) | `scripts/run_cutadapt.sh` |
 
-The adapter sequence targets the vector backbone used in this protocol (`TTGTGGAAAGGACGAAACACCG...GTTTTAGAGCTAGAAATAGCAA`).
+The adapter is passed as a linked adapter (`-g`), so both flanking sequences must be present and the spacer between them is retained. This pre-filtering removes non-informative reads before they reach MAGeCK.
 
-```bash
-DIR=/path/to/project
-bash scripts/run_cutadapt.sh ${DIR} 32
-```
+### After counting
 
-The script processes `rawdata/*/*_1.f*q.gz` (R1 reads only). Trimmed FASTQ files are named `cutadapt/{sample_number}_1.trm.fq.gz`.
+Library quality *after* counting is reported, not judged, by the pipeline:
 
-### Step 2: Generate and submit MAGeCK comparisons
+- `scripts/plot_library_qc.py` — per-sample read-count KDE, skew ratio and Lorenz AUC;
+- MAGeCKFlute — mapping rate, missed sgRNA ratio and Gini index.
 
-```bash
-python3 scripts/screening_run_all.py \
-    -d /path/to/project \
-    -l config/TF_library.csv \
-    -c config/TF_library_control_id.txt \
-    -p 8 \
-    -n TF \
-    --submit
-```
+Both are descriptive. Apply your own acceptance criteria; typical published cut-offs are a skew ratio below 10 and a Lorenz AUC below 0.7.
 
-**Options:**
+---
 
-| Flag | Description |
-|------|-------------|
-| `-d` | Project directory containing `cutadapt/` |
-| `-l` | sgRNA library annotation file (CSV) |
-| `-c` | Control sgRNA ID list |
-| `-m` | Metadata CSV path (default: `DIR/meta.data.csv`) |
-| `-n` | Output prefix for result directories |
-| `-p` | Number of parallel MAGeCK jobs |
-| `--submit` | Automatically submit the Slurm job (on machines without Slurm, prints a warning plus manual run instructions instead of failing) |
-| `--nodelist` | Slurm nodelist (e.g. node2), omit if not needed |
-| `--partition` | Slurm partition name (omit to use the cluster default) |
-| `--python` | Python executable embedded in the generated commands (default: the interpreter running the script itself, i.e. `sys.executable`; pass `python3` instead if that absolute path is not available on the compute nodes) |
-| `--mageck-wrapper` | Path to `mageck.py` (default: auto-detect) |
-| `--with-postprocess` | Also merge counts + generate library QC + MAGeCKFlute reports after count/test (used by `demo_run.sh`) |
+## Troubleshooting and notes
 
-The script generates `n × (n - 1)` directional pairwise comparisons from all groups in `meta.data.csv`. Comparisons that already have `VolcanoView.pdf` are automatically skipped, allowing safe re-runs on incomplete analyses.
+| Symptom | Cause and fix |
+|---|---|
+| `SyntaxError` on the first type annotation | `python` on `PATH` is Python 2. Call the script with `python3`, and see the `--python` option |
+| Missing-file error at step 2 | A `rawdata/` subdirectory or FASTQ prefix does not match `sample_number` in the metadata |
+| `sbatch: command not found` | Slurm is absent. Run `bash run.slurm` instead |
+| MAGeCKFlute fails to install | Install from Bioconductor: `Rscript -e 'BiocManager::install("MAGeCKFlute")'` |
+| A comparison is skipped on re-run | `VolcanoView.pdf` already exists and acts as a completion marker. Delete it to force recomputation |
+| Adapter not found / very low mapping rate | The library uses a different vector backbone. Edit the adapter in `scripts/run_cutadapt.sh` |
 
-Without `--submit`, only `commands.sh` and `run.slurm` are generated, and the script prints
-how to run them. Both of these do the same thing:
+Additional notes:
 
-```bash
-sbatch run.slurm      # on a machine with Slurm
-bash run.slurm        # on a machine without Slurm (the file is plain bash)
-```
+- Replace `config/TF_library.csv` and `config/TF_library_control_id.txt` with your own library annotation and control list before running your own screen.
+- The workflow was developed for mouse screens and uses `org.Mm.eg.db`. For human screens, change `mageck_flute.R` to use `org.Hs.eg.db`.
+- Log files record the absolute paths and timestamps of the run that produced them, which is why a re-run on a different machine changes `*_count.log`, `*_test.log` and `run_flute.sh` without changing any result values.
 
-#### Running on a machine without Slurm
+---
 
-Apart from the `#SBATCH` comment lines, `run.slurm` is a plain bash script, so it runs directly:
-
-```bash
-bash run.slurm
-```
-
-That executes the same two stages as a Slurm submission: the parallel MAGeCK count/test jobs, then
-(when `--with-postprocess` was used) the post-processing step. Running the stages by hand is
-equivalent:
-
-```bash
-# 1) MAGeCK count/test (GNU parallel, -p jobs at a time)
-parallel --jobs 8 < ${DIR}/commands.sh
-
-# no GNU parallel? run sequentially instead
-bash ${DIR}/commands.sh
-
-# 2) post-processing (only when you used --with-postprocess)
-python3 scripts/postprocess.py -d ${DIR} -n TF --qc --flute
-```
-
-`sbatch` is auto-detected. If it is not on `PATH` (workstation, local server, container), `--submit`
-does **not** raise an error: it prints a warning and the same run instructions, then exits
-successfully.
-
-By default, `run.slurm` only runs the parallel MAGeCK **count/test** jobs. To also
-auto-generate the merged count table, per-sample library QC, and per-comparison
-MAGeCKFlute reports after count/test finish, pass `--with-postprocess` (this is what
-`examples/demo_run.sh` does):
-
-```bash
-python3 scripts/screening_run_all.py \
-    -d ${DIR} -l config/TF_library.csv -c config/TF_library_control_id.txt \
-    -p 8 -n TF --submit --with-postprocess
-```
-
-With `--with-postprocess`, `run.slurm` runs `scripts/postprocess.py` after `parallel`, which:
-
-1. merges every comparison's `*_count.count.txt` into a single project-level table `all_samples.count.txt`;
-2. generates a per-sample library QC plot `library_qc_<sample>.pdf` in the project root;
-3. runs the per-comparison MAGeCKFlute report for every comparison directory (`bash {dir}/run_flute.sh`).
-
-So you only need to submit the job once; all outputs are produced end-to-end.
-
-### Step 3: Inspect outputs
-
-Each comparison is written to a directory named:
+## Repository structure
 
 ```text
-{prefix}_{treatment}.vs.{control}/
+CRISPR-screening-data-analysis/
+├── README.md
+├── LICENSE
+├── .gitignore
+├── meta.data.csv                   # metadata read by the pipeline (7 demo samples)
+├── meta.data_all.csv               # grouping of the full 22-sample dataset
+├── environment.yml
+├── requirements.txt
+├── scripts/
+│   ├── run_cutadapt.sh             # Step 1: sgRNA spacer extraction
+│   ├── screening_run_all.py        # Step 2: pairwise comparison generator
+│   ├── mageck.py                   # Step 2 worker: MAGeCK count + test
+│   ├── postprocess.py              # Step 2 worker: merge counts + QC + MAGeCKFlute
+│   ├── mageck_flute.R              # MAGeCKFlute QC and visualization (R)
+│   └── plot_library_qc.py          # Library QC: KDE / skew ratio / AUC
+├── config/
+│   ├── TF_library.csv              # 3,560 sgRNAs: 815 TFs + 300 non-targeting
+│   └── TF_library_control_id.txt
+├── rawdata/                        # downsampled demo FASTQ (S1 … S7)
+│   ├── S1/
+│   │   └── S1_1.fq.gz
+│   └── ...
+├── examples/
+│   ├── demo_run.sh                 # One-command demo run
+│   ├── demo_project_structure.txt  # Expected project layout
+│   └── expected_outputs.txt        # Expected files per comparison
+├── docs/                           # Same content as this README, split by topic
+│   ├── protocol_analysis.md
+│   ├── input_files.md
+│   └── output_files.md
+├── expected_results/               # Reference output of the demo run
+│   ├── TF_<groupA>.vs.<groupB>/
+│   └── library_qc_<sample>_<n>.pdf
+└── results/                        # Intentionally empty
 ```
 
-Example: `TF_Day7.5_Total.vs.Input/`
-
-**Output files per comparison:**
-
-| File | Description |
-|------|-------------|
-| `*_count.count.txt` | Raw sgRNA count matrix |
-| `*_count.count_normalized.txt` | Normalized count matrix |
-| `*_count.countsummary.txt` | Mapping rate, Gini index, zero-count stats |
-| `*_test.gene_summary.txt` | Gene-level RRA statistics |
-| `*_test.sgrna_summary.txt` | sgRNA-level statistics |
-| `*_gene_summary.csv` | Annotated full gene summary with ENTREZID |
-| `*_mix_gene_summary.csv` | Unified positive/negative gene summary |
-| `MapRatesView.pdf` | sgRNA mapping rate plot |
-| `GiniIndexView.pdf` | Read distribution evenness plot |
-| `MissedsgRNAView.pdf` | Missed sgRNA ratio plot |
-| `VolcanoView.pdf` | MAGeCKFlute volcano plot (also serves as completion marker) |
-| `*_MAGeCKFlute_report.pdf` | Combined QC and volcano report |
-
-**Project-level outputs (written to the project root by the post-processing step):**
-
-| File | Description |
-|------|-------------|
-| `all_samples.count.txt` | Merged sgRNA count table across all samples |
-| `library_qc_<sample>.pdf` | Per-sample library QC (KDE / skew ratio / AUC) |
-
-### Step 4: Batch plotting (re-generate all figures in one command)
-
-The automated `run.slurm` already produces these figures. If you want to re-generate
-them **on demand** after the analysis, two commands cover everything:
-
-**a) All-samples library QC** (one PDF per sample, project root):
-
-```bash
-python3 scripts/plot_library_qc.py \
-  -i ${DIR}/all_samples.count.txt \
-  --all \
-  -o ${DIR}/
-```
-
-**b) MAGeCKFlute report for every comparison** (VolcanoView + QC plots +
-integrated report per comparison directory):
-
-```bash
-python3 scripts/postprocess.py \
-  -d ${DIR} \
-  -n TF \
-  --flute-only
-```
-
-Both commands **overwrite** any existing PDFs, so you can re-run them at any time
-without having to delete old output files first.
-
-For **one** comparison as a quick check, run that comparison's own script
-(generated by `mageck.py`):
-
-```bash
-Rscript scripts/mageck_flute.R ${DIR}/TF_Day7.5_Total.vs.Input/ \
-  Input_1,Input_2,Day7.5_Total_1,Day7.5_Total_2,Day7.5_Total_3 Day7.5_Total.vs.Input
-```
-
-## Notes
-
-- If using a different vector backbone, adjust the adapter sequence in `run_cutadapt.sh` accordingly.
-- Always invoke the scripts with an explicit Python 3 interpreter (`python3 scripts/...`). On some servers an unrelated tool installed under the same `PATH` provides a `python` that is still Python 2, in which case `python scripts/...` fails with a `SyntaxError` on the first type annotation. The environment's interpreter is embedded into the generated commands automatically, so the `--python` option is only needed when the absolute path is not visible on the compute nodes.
-- `VolcanoView.pdf` serves as a completion marker — if it exists, that comparison is skipped on re-run.
-- Replace `config/TF_library.csv` and `config/TF_library_control_id.txt` with your own library files, and edit `meta.data.csv` to match your sample metadata before running.
-- This workflow was developed for mouse CRISPR screens using `org.Mm.eg.db`. For human screens, update `mageck_flute.R` to use `org.Hs.eg.db`.
+---
 
 ## Citation
 
 If you use this workflow, please cite:
 
-- MAGeCK: Li W, et al. MAGeCK enables robust identification of essential genes from genome-scale CRISPR/Cas9 knockout screens. *Genome Biology*, 2014.
-- MAGeCKFlute: Wang B, et al. Integrative analysis of pooled CRISPR genetic screens using MAGeCKFlute. *Nature Protocols*, 2019.
+- **MAGeCK** — Li W, et al. MAGeCK enables robust identification of essential genes from genome-scale CRISPR/Cas9 knockout screens. *Genome Biology*, 2014.
+- **MAGeCKFlute** — Wang B, et al. Integrative analysis of pooled CRISPR genetic screens using MAGeCKFlute. *Nature Protocols*, 2019.
 
 ## License
 
-This repository is distributed under the MIT License. See `LICENSE` for details.
+Distributed under the MIT License. See `LICENSE` for details.
