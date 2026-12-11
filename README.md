@@ -14,7 +14,7 @@ Everything you need is in this README. The `docs/` folder holds the same informa
 - [Input files](#input-files)
 - [Running the analysis step by step](#running-the-analysis-step-by-step)
 - [Output files](#output-files)
-- [Analysing the complete dataset (GEO GSE346314)](#analysing-the-complete-dataset-geo-gse346314)
+- [Analysing the complete dataset](#analysing-the-complete-dataset)
 - [Quality thresholds](#quality-thresholds)
 - [Troubleshooting and notes](#troubleshooting-and-notes)
 - [Citation](#citation)
@@ -209,7 +209,7 @@ Replicates of the same group share a `group_name`. Every pair of distinct groups
 
 `meta.data_all.csv` contains the sample grouping for the **complete dataset reported in the accompanying paper**: 22 samples spread over two time points (Day 7.5 and Day 12) and their sorted populations — Total, Tpex, Tex, Texeff-like(-fb) and Texterm(-fb) — plus the Input library. It uses the same three columns and is included so readers can see the full experimental design.
 
-It is a reference file, not the file the pipeline reads. `meta.data.csv` is what the scripts load by default, and in this repository it covers only the 7 samples that have FASTQ files in `rawdata/`. To analyse the full dataset, follow [Analysing the complete dataset](#analysing-the-complete-dataset-geo-gse346314).
+It is a reference file, not the file the pipeline reads. `meta.data.csv` is what the scripts load by default, and in this repository it covers only the 7 samples that have FASTQ files in `rawdata/`. To analyse the full dataset, follow [Analysing the complete dataset](#analysing-the-complete-dataset).
 
 ### sgRNA library file — `config/TF_library.csv`
 
@@ -379,7 +379,7 @@ Each of the `n × (n - 1)` comparisons gets its own directory with these files:
 
 ---
 
-## Analysing the complete dataset (GEO GSE346314)
+## Analysing the complete dataset
 
 The full dataset behind the accompanying paper is deposited in GEO under accession **[GSE346314](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE346314)** — 22 samples: the Input library, Day 7.5 and Day 12 samples of the Total population, and the sorted Tpex, Tex, Texeff-like(-fb) and Texterm(-fb) populations. The repository ships only 7 downsampled samples so the demo stays small.
 
@@ -387,7 +387,7 @@ To run the workflow on the complete dataset:
 
 **1. Download the FASTQ files** for the 22 samples from GSE346314. Only R1 files are used.
 
-**2. Reorganise them into the layout the pipeline expects.** Create one subdirectory per sample under `rawdata/`, named with that sample's `sample_number` from `meta.data_all.csv` (`S1` … `S22`), and rename each R1 file to `<sample_number>_1.fq.gz`:
+**2. Reorganise them into the layout the pipeline expects.** Create one subdirectory per sample under `rawdata/`, named with that sample's `sample_number` from `meta.data_all.csv` (`S1` … `S22`), and name each R1 file `<sample_number>_1.fq.gz`:
 
 ```text
 rawdata/
@@ -398,17 +398,6 @@ rawdata/
 ├── ...
 └── S22/
     └── S22_1.fq.gz
-```
-
-Downloads from GEO are normally named after the GSM accession (for example `GSM1234567_S1_R1.fastq.gz`), so renaming is required. A single loop handles it once the files are grouped correctly:
-
-```bash
-# run from the project root; adjust SRC to where the downloads are
-SRC=/path/to/downloaded/fastq
-for n in $(seq 1 22); do
-    mkdir -p rawdata/S${n}
-    mv ${SRC}/S${n}_R1.fastq.gz rawdata/S${n}/S${n}_1.fq.gz
-done
 ```
 
 **3. Use the full metadata file.** The scripts read `meta.data.csv`, so point that name at the complete grouping:

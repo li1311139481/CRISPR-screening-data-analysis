@@ -31,7 +31,7 @@ Three rules, all mandatory:
 
 ## meta.data_all.csv
 
-Grouping of the complete 22-sample dataset reported in the accompanying paper. It is a reference file: the pipeline reads `meta.data.csv`. See [Analysing the complete dataset](../README.md#analysing-the-complete-dataset-geo-gse346314) for how to download GSE346314 and prepare it.
+Grouping of the complete 22-sample dataset reported in the accompanying paper. It is a reference file: the pipeline reads `meta.data.csv`. See [Analysing the complete dataset](../README.md#analysing-the-complete-dataset) for the file layout the full dataset must follow.
 
 ## sgRNA library file
 
