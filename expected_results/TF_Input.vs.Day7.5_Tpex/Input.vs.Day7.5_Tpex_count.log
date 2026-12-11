@@ -1,0 +1,237 @@
+INFO  @ Fri, 11 Dec 2026 22:52:59: Parameters: /cluster/facility/hlhuang/miniconda3/envs/crispr-screen-analysis/bin/mageck count -l /cluster/facility/hlhuang/zifeng001/ZF141_SJ_day7_14_screening/final/CRISPR-screening-data-analysis/config/TF_library.csv -n /cluster/facility/hlhuang/zifeng001/ZF141_SJ_day7_14_screening/final/CRISPR-screening-data-analysis/TF_Input.vs.Day7.5_Tpex/Input.vs.Day7.5_Tpex_count --sample-label Day7.5_Tpex_1,Day7.5_Tpex_2,Input_1,Input_2 --fastq /cluster/facility/hlhuang/zifeng001/ZF141_SJ_day7_14_screening/final/CRISPR-screening-data-analysis/cutadapt/S6_1.trm.fq.gz /cluster/facility/hlhuang/zifeng001/ZF141_SJ_day7_14_screening/final/CRISPR-screening-data-analysis/cutadapt/S7_1.trm.fq.gz /cluster/facility/hlhuang/zifeng001/ZF141_SJ_day7_14_screening/final/CRISPR-screening-data-analysis/cutadapt/S1_1.trm.fq.gz /cluster/facility/hlhuang/zifeng001/ZF141_SJ_day7_14_screening/final/CRISPR-screening-data-analysis/cutadapt/S2_1.trm.fq.gz --control-sgrna /cluster/facility/hlhuang/zifeng001/ZF141_SJ_day7_14_screening/final/CRISPR-screening-data-analysis/config/TF_library_control_id.txt 
+INFO  @ Fri, 11 Dec 2026 22:52:59: Welcome to MAGeCK v0.5.9.5. Command: count 
+INFO  @ Fri, 11 Dec 2026 22:52:59: Loading 3556 predefined sgRNAs. 
+WARNING @ Fri, 11 Dec 2026 22:52:59: There are 4 sgRNAs with duplicated sequences. 
+INFO  @ Fri, 11 Dec 2026 22:52:59: Parsing FASTQ file /cluster/facility/hlhuang/zifeng001/ZF141_SJ_day7_14_screening/final/CRISPR-screening-data-analysis/cutadapt/S6_1.trm.fq.gz... 
+INFO  @ Fri, 11 Dec 2026 22:52:59: Determining the trim-5 length of FASTQ file /cluster/facility/hlhuang/zifeng001/ZF141_SJ_day7_14_screening/final/CRISPR-screening-data-analysis/cutadapt/S6_1.trm.fq.gz... 
+INFO  @ Fri, 11 Dec 2026 22:52:59: Possible gRNA lengths:20 
+INFO  @ Fri, 11 Dec 2026 22:52:59: Processing 0M reads ... 
+INFO  @ Fri, 11 Dec 2026 22:52:59: Read length:20,28,19,23,18,36,22,25,17,39,16,21,24,14,30,34,13,32,27,29,26,71,12,81,38,10,31,15,11,37,33,67,124,64,86,82,44,54,40,41,103,59,57,74,77,60,73,68,35,51 
+INFO  @ Fri, 11 Dec 2026 22:52:59: Total tested reads: 100001, mapped: 59401(0.5940040599594004) 
+INFO  @ Fri, 11 Dec 2026 22:52:59: --trim-5 test data: (trim_length reads fraction) 
+INFO  @ Fri, 11 Dec 2026 22:52:59: 0	59191	0.9964647059813808 
+INFO  @ Fri, 11 Dec 2026 22:52:59: 8	70	0.0011784313395397383 
+INFO  @ Fri, 11 Dec 2026 22:52:59: 1	25	0.00042086833554990657 
+INFO  @ Fri, 11 Dec 2026 22:52:59: 17	14	0.00023568626790794768 
+INFO  @ Fri, 11 Dec 2026 22:52:59: 14	13	0.00021885153448595142 
+INFO  @ Fri, 11 Dec 2026 22:52:59: 9	10	0.00016834733421996264 
+INFO  @ Fri, 11 Dec 2026 22:52:59: 10	8	0.0001346778673759701 
+INFO  @ Fri, 11 Dec 2026 22:52:59: 2	7	0.00011784313395397384 
+INFO  @ Fri, 11 Dec 2026 22:52:59: 12	6	0.00010100840053197757 
+INFO  @ Fri, 11 Dec 2026 22:52:59: 3	5	8.417366710998132e-05 
+INFO  @ Fri, 11 Dec 2026 22:52:59: 19	5	8.417366710998132e-05 
+INFO  @ Fri, 11 Dec 2026 22:52:59: 7	5	8.417366710998132e-05 
+INFO  @ Fri, 11 Dec 2026 22:52:59: 13	5	8.417366710998132e-05 
+INFO  @ Fri, 11 Dec 2026 22:52:59: 24	5	8.417366710998132e-05 
+INFO  @ Fri, 11 Dec 2026 22:52:59: 51	4	6.733893368798505e-05 
+INFO  @ Fri, 11 Dec 2026 22:52:59: 16	4	6.733893368798505e-05 
+INFO  @ Fri, 11 Dec 2026 22:52:59: 18	3	5.0504200265988786e-05 
+INFO  @ Fri, 11 Dec 2026 22:52:59: 39	3	5.0504200265988786e-05 
+INFO  @ Fri, 11 Dec 2026 22:52:59: 11	3	5.0504200265988786e-05 
+INFO  @ Fri, 11 Dec 2026 22:52:59: 34	2	3.3669466843992526e-05 
+INFO  @ Fri, 11 Dec 2026 22:52:59: 20	2	3.3669466843992526e-05 
+INFO  @ Fri, 11 Dec 2026 22:52:59: 37	2	3.3669466843992526e-05 
+INFO  @ Fri, 11 Dec 2026 22:52:59: 6	2	3.3669466843992526e-05 
+INFO  @ Fri, 11 Dec 2026 22:52:59: 47	1	1.6834733421996263e-05 
+INFO  @ Fri, 11 Dec 2026 22:52:59: 44	1	1.6834733421996263e-05 
+INFO  @ Fri, 11 Dec 2026 22:52:59: 21	1	1.6834733421996263e-05 
+INFO  @ Fri, 11 Dec 2026 22:52:59: 40	1	1.6834733421996263e-05 
+INFO  @ Fri, 11 Dec 2026 22:52:59: 48	1	1.6834733421996263e-05 
+INFO  @ Fri, 11 Dec 2026 22:52:59: 15	1	1.6834733421996263e-05 
+INFO  @ Fri, 11 Dec 2026 22:52:59: 31	1	1.6834733421996263e-05 
+INFO  @ Fri, 11 Dec 2026 22:52:59: Auto determination of trim5 results: 0 
+INFO  @ Fri, 11 Dec 2026 22:52:59: Possible gRNA lengths:20 
+INFO  @ Fri, 11 Dec 2026 22:52:59: Processing 0M reads .. 
+INFO  @ Fri, 11 Dec 2026 22:53:01: Total: 782092. 
+INFO  @ Fri, 11 Dec 2026 22:53:01: Mapped: 461110. 
+INFO  @ Fri, 11 Dec 2026 22:53:01: Parsing FASTQ file /cluster/facility/hlhuang/zifeng001/ZF141_SJ_day7_14_screening/final/CRISPR-screening-data-analysis/cutadapt/S7_1.trm.fq.gz... 
+INFO  @ Fri, 11 Dec 2026 22:53:01: Determining the trim-5 length of FASTQ file /cluster/facility/hlhuang/zifeng001/ZF141_SJ_day7_14_screening/final/CRISPR-screening-data-analysis/cutadapt/S7_1.trm.fq.gz... 
+INFO  @ Fri, 11 Dec 2026 22:53:01: Possible gRNA lengths:20 
+INFO  @ Fri, 11 Dec 2026 22:53:01: Processing 0M reads ... 
+INFO  @ Fri, 11 Dec 2026 22:53:01: Read length:20,16,18,19,22,64,21,25,10,35,28,34,24,36,15,17,31,41,43,61,37,23,27,30,26,44,12,39,79,33,29,73,40,47,77,14,11,32,66,72,38,57,13,78,60,65,69,55,82,45,125,62,71,46,95,101,63,93,58,76,122 
+INFO  @ Fri, 11 Dec 2026 22:53:01: Total tested reads: 100001, mapped: 71734(0.7173328266717333) 
+INFO  @ Fri, 11 Dec 2026 22:53:01: --trim-5 test data: (trim_length reads fraction) 
+INFO  @ Fri, 11 Dec 2026 22:53:01: 0	71396	0.9952881478796666 
+INFO  @ Fri, 11 Dec 2026 22:53:01: 8	121	0.0016867872975158224 
+INFO  @ Fri, 11 Dec 2026 22:53:01: 1	25	0.0003485097722140129 
+INFO  @ Fri, 11 Dec 2026 22:53:01: 17	17	0.00023698664510552877 
+INFO  @ Fri, 11 Dec 2026 22:53:01: 21	13	0.0001812250815512867 
+INFO  @ Fri, 11 Dec 2026 22:53:01: 19	13	0.0001812250815512867 
+INFO  @ Fri, 11 Dec 2026 22:53:01: 10	13	0.0001812250815512867 
+INFO  @ Fri, 11 Dec 2026 22:53:01: 7	12	0.0001672846906627262 
+INFO  @ Fri, 11 Dec 2026 22:53:01: 15	11	0.00015334429977416567 
+INFO  @ Fri, 11 Dec 2026 22:53:01: 12	10	0.00013940390888560514 
+INFO  @ Fri, 11 Dec 2026 22:53:01: 14	9	0.00012546351799704465 
+INFO  @ Fri, 11 Dec 2026 22:53:01: 2	9	0.00012546351799704465 
+INFO  @ Fri, 11 Dec 2026 22:53:01: 4	8	0.00011152312710848412 
+INFO  @ Fri, 11 Dec 2026 22:53:01: 18	7	9.758273621992361e-05 
+INFO  @ Fri, 11 Dec 2026 22:53:01: 40	7	9.758273621992361e-05 
+INFO  @ Fri, 11 Dec 2026 22:53:01: 3	6	8.36423453313631e-05 
+INFO  @ Fri, 11 Dec 2026 22:53:01: 37	6	8.36423453313631e-05 
+INFO  @ Fri, 11 Dec 2026 22:53:01: 16	5	6.970195444280257e-05 
+INFO  @ Fri, 11 Dec 2026 22:53:01: 44	4	5.576156355424206e-05 
+INFO  @ Fri, 11 Dec 2026 22:53:01: 11	4	5.576156355424206e-05 
+INFO  @ Fri, 11 Dec 2026 22:53:01: 25	4	5.576156355424206e-05 
+INFO  @ Fri, 11 Dec 2026 22:53:01: 26	4	5.576156355424206e-05 
+INFO  @ Fri, 11 Dec 2026 22:53:01: 23	3	4.182117266568155e-05 
+INFO  @ Fri, 11 Dec 2026 22:53:01: 20	3	4.182117266568155e-05 
+INFO  @ Fri, 11 Dec 2026 22:53:01: 24	3	4.182117266568155e-05 
+INFO  @ Fri, 11 Dec 2026 22:53:01: 41	2	2.788078177712103e-05 
+INFO  @ Fri, 11 Dec 2026 22:53:01: 46	2	2.788078177712103e-05 
+INFO  @ Fri, 11 Dec 2026 22:53:01: 9	2	2.788078177712103e-05 
+INFO  @ Fri, 11 Dec 2026 22:53:01: 5	2	2.788078177712103e-05 
+INFO  @ Fri, 11 Dec 2026 22:53:01: 45	2	2.788078177712103e-05 
+INFO  @ Fri, 11 Dec 2026 22:53:01: 49	2	2.788078177712103e-05 
+INFO  @ Fri, 11 Dec 2026 22:53:01: 42	2	2.788078177712103e-05 
+INFO  @ Fri, 11 Dec 2026 22:53:01: 27	1	1.3940390888560515e-05 
+INFO  @ Fri, 11 Dec 2026 22:53:01: 62	1	1.3940390888560515e-05 
+INFO  @ Fri, 11 Dec 2026 22:53:01: 51	1	1.3940390888560515e-05 
+INFO  @ Fri, 11 Dec 2026 22:53:01: 13	1	1.3940390888560515e-05 
+INFO  @ Fri, 11 Dec 2026 22:53:01: 43	1	1.3940390888560515e-05 
+INFO  @ Fri, 11 Dec 2026 22:53:01: 38	1	1.3940390888560515e-05 
+INFO  @ Fri, 11 Dec 2026 22:53:01: 6	1	1.3940390888560515e-05 
+INFO  @ Fri, 11 Dec 2026 22:53:01: Auto determination of trim5 results: 0 
+INFO  @ Fri, 11 Dec 2026 22:53:01: Possible gRNA lengths:20 
+INFO  @ Fri, 11 Dec 2026 22:53:01: Processing 0M reads .. 
+INFO  @ Fri, 11 Dec 2026 22:53:03: Total: 781519. 
+INFO  @ Fri, 11 Dec 2026 22:53:03: Mapped: 555397. 
+INFO  @ Fri, 11 Dec 2026 22:53:03: Parsing FASTQ file /cluster/facility/hlhuang/zifeng001/ZF141_SJ_day7_14_screening/final/CRISPR-screening-data-analysis/cutadapt/S1_1.trm.fq.gz... 
+INFO  @ Fri, 11 Dec 2026 22:53:03: Determining the trim-5 length of FASTQ file /cluster/facility/hlhuang/zifeng001/ZF141_SJ_day7_14_screening/final/CRISPR-screening-data-analysis/cutadapt/S1_1.trm.fq.gz... 
+INFO  @ Fri, 11 Dec 2026 22:53:03: Possible gRNA lengths:20 
+INFO  @ Fri, 11 Dec 2026 22:53:03: Processing 0M reads ... 
+INFO  @ Fri, 11 Dec 2026 22:53:03: Read length:20,19,21,37,18,13,23,26,16,15,33,22,27,28,17,10,38,14,77,25,72,30,32,125,29,67,62,36,40,46,70,124,34,12,35,24,39,31,11,43,76,41,82,90,75,63,47,49,45,44,48,51,102,79,68,42,60,61,71,52,50 
+INFO  @ Fri, 11 Dec 2026 22:53:03: Total tested reads: 100001, mapped: 60362(0.6036139638603614) 
+INFO  @ Fri, 11 Dec 2026 22:53:03: --trim-5 test data: (trim_length reads fraction) 
+INFO  @ Fri, 11 Dec 2026 22:53:03: 0	60118	0.995957721745469 
+INFO  @ Fri, 11 Dec 2026 22:53:03: 8	65	0.0010768364202644047 
+INFO  @ Fri, 11 Dec 2026 22:53:03: 1	38	0.000629535138000729 
+INFO  @ Fri, 11 Dec 2026 22:53:03: 17	17	0.0002816341406845366 
+INFO  @ Fri, 11 Dec 2026 22:53:03: 14	12	0.00019880056989496703 
+INFO  @ Fri, 11 Dec 2026 22:53:03: 15	12	0.00019880056989496703 
+INFO  @ Fri, 11 Dec 2026 22:53:03: 19	11	0.00018223385573705312 
+INFO  @ Fri, 11 Dec 2026 22:53:03: 7	8	0.00013253371326331134 
+INFO  @ Fri, 11 Dec 2026 22:53:03: 12	7	0.00011596699910539743 
+INFO  @ Fri, 11 Dec 2026 22:53:03: 3	6	9.940028494748351e-05 
+INFO  @ Fri, 11 Dec 2026 22:53:03: 16	5	8.283357078956959e-05 
+INFO  @ Fri, 11 Dec 2026 22:53:03: 18	4	6.626685663165567e-05 
+INFO  @ Fri, 11 Dec 2026 22:53:03: 4	4	6.626685663165567e-05 
+INFO  @ Fri, 11 Dec 2026 22:53:03: 26	4	6.626685663165567e-05 
+INFO  @ Fri, 11 Dec 2026 22:53:03: 43	4	6.626685663165567e-05 
+INFO  @ Fri, 11 Dec 2026 22:53:03: 20	3	4.970014247374176e-05 
+INFO  @ Fri, 11 Dec 2026 22:53:03: 13	3	4.970014247374176e-05 
+INFO  @ Fri, 11 Dec 2026 22:53:03: 50	3	4.970014247374176e-05 
+INFO  @ Fri, 11 Dec 2026 22:53:03: 21	3	4.970014247374176e-05 
+INFO  @ Fri, 11 Dec 2026 22:53:03: 9	3	4.970014247374176e-05 
+INFO  @ Fri, 11 Dec 2026 22:53:03: 24	3	4.970014247374176e-05 
+INFO  @ Fri, 11 Dec 2026 22:53:03: 11	3	4.970014247374176e-05 
+INFO  @ Fri, 11 Dec 2026 22:53:03: 2	3	4.970014247374176e-05 
+INFO  @ Fri, 11 Dec 2026 22:53:03: 51	3	4.970014247374176e-05 
+INFO  @ Fri, 11 Dec 2026 22:53:03: 42	2	3.3133428315827836e-05 
+INFO  @ Fri, 11 Dec 2026 22:53:03: 23	2	3.3133428315827836e-05 
+INFO  @ Fri, 11 Dec 2026 22:53:03: 48	2	3.3133428315827836e-05 
+INFO  @ Fri, 11 Dec 2026 22:53:03: 5	2	3.3133428315827836e-05 
+INFO  @ Fri, 11 Dec 2026 22:53:03: 27	2	3.3133428315827836e-05 
+INFO  @ Fri, 11 Dec 2026 22:53:03: 40	2	3.3133428315827836e-05 
+INFO  @ Fri, 11 Dec 2026 22:53:03: 6	1	1.6566714157913918e-05 
+INFO  @ Fri, 11 Dec 2026 22:53:03: 47	1	1.6566714157913918e-05 
+INFO  @ Fri, 11 Dec 2026 22:53:03: 10	1	1.6566714157913918e-05 
+INFO  @ Fri, 11 Dec 2026 22:53:03: 28	1	1.6566714157913918e-05 
+INFO  @ Fri, 11 Dec 2026 22:53:03: 22	1	1.6566714157913918e-05 
+INFO  @ Fri, 11 Dec 2026 22:53:03: 41	1	1.6566714157913918e-05 
+INFO  @ Fri, 11 Dec 2026 22:53:03: 32	1	1.6566714157913918e-05 
+INFO  @ Fri, 11 Dec 2026 22:53:03: 30	1	1.6566714157913918e-05 
+INFO  @ Fri, 11 Dec 2026 22:53:03: Auto determination of trim5 results: 0 
+INFO  @ Fri, 11 Dec 2026 22:53:03: Possible gRNA lengths:20 
+INFO  @ Fri, 11 Dec 2026 22:53:03: Processing 0M reads .. 
+INFO  @ Fri, 11 Dec 2026 22:53:05: Total: 785729. 
+INFO  @ Fri, 11 Dec 2026 22:53:05: Mapped: 471045. 
+INFO  @ Fri, 11 Dec 2026 22:53:05: Parsing FASTQ file /cluster/facility/hlhuang/zifeng001/ZF141_SJ_day7_14_screening/final/CRISPR-screening-data-analysis/cutadapt/S2_1.trm.fq.gz... 
+INFO  @ Fri, 11 Dec 2026 22:53:05: Determining the trim-5 length of FASTQ file /cluster/facility/hlhuang/zifeng001/ZF141_SJ_day7_14_screening/final/CRISPR-screening-data-analysis/cutadapt/S2_1.trm.fq.gz... 
+INFO  @ Fri, 11 Dec 2026 22:53:05: Possible gRNA lengths:20 
+INFO  @ Fri, 11 Dec 2026 22:53:05: Processing 0M reads ... 
+INFO  @ Fri, 11 Dec 2026 22:53:05: Read length:20,15,21,18,19,14,34,36,35,22,39,26,17,28,23,12,37,32,16,33,27,42,74,13,69,44,63,29,30,65,38,10,24,25,46,31,81,62,11,45,68,60,79,73,47,57,40,66,49,41,43,72,71,51,70,48,75,124,102,82,61,76,78,125,64,52,123 
+INFO  @ Fri, 11 Dec 2026 22:53:05: Total tested reads: 100001, mapped: 79225(0.7922420775792242) 
+INFO  @ Fri, 11 Dec 2026 22:53:05: --trim-5 test data: (trim_length reads fraction) 
+INFO  @ Fri, 11 Dec 2026 22:53:05: 0	78905	0.9959608709372042 
+INFO  @ Fri, 11 Dec 2026 22:53:05: 8	76	0.0009592931524140107 
+INFO  @ Fri, 11 Dec 2026 22:53:05: 1	33	0.00041653518460082047 
+INFO  @ Fri, 11 Dec 2026 22:53:05: 17	17	0.00021457873146102873 
+INFO  @ Fri, 11 Dec 2026 22:53:05: 14	16	0.00020195645313979174 
+INFO  @ Fri, 11 Dec 2026 22:53:05: 12	14	0.00017671189649731776 
+INFO  @ Fri, 11 Dec 2026 22:53:05: 7	12	0.0001514673398548438 
+INFO  @ Fri, 11 Dec 2026 22:53:05: 19	11	0.0001388450615336068 
+INFO  @ Fri, 11 Dec 2026 22:53:05: 18	10	0.00012622278321236982 
+INFO  @ Fri, 11 Dec 2026 22:53:05: 9	10	0.00012622278321236982 
+INFO  @ Fri, 11 Dec 2026 22:53:05: 13	8	0.00010097822656989587 
+INFO  @ Fri, 11 Dec 2026 22:53:05: 3	8	0.00010097822656989587 
+INFO  @ Fri, 11 Dec 2026 22:53:05: 2	7	8.835594824865888e-05 
+INFO  @ Fri, 11 Dec 2026 22:53:05: 20	7	8.835594824865888e-05 
+INFO  @ Fri, 11 Dec 2026 22:53:05: 16	6	7.57336699274219e-05 
+INFO  @ Fri, 11 Dec 2026 22:53:05: 6	6	7.57336699274219e-05 
+INFO  @ Fri, 11 Dec 2026 22:53:05: 40	6	7.57336699274219e-05 
+INFO  @ Fri, 11 Dec 2026 22:53:05: 11	6	7.57336699274219e-05 
+INFO  @ Fri, 11 Dec 2026 22:53:05: 15	5	6.311139160618491e-05 
+INFO  @ Fri, 11 Dec 2026 22:53:05: 45	5	6.311139160618491e-05 
+INFO  @ Fri, 11 Dec 2026 22:53:05: 5	5	6.311139160618491e-05 
+INFO  @ Fri, 11 Dec 2026 22:53:05: 49	4	5.0489113284947934e-05 
+INFO  @ Fri, 11 Dec 2026 22:53:05: 4	4	5.0489113284947934e-05 
+INFO  @ Fri, 11 Dec 2026 22:53:05: 42	4	5.0489113284947934e-05 
+INFO  @ Fri, 11 Dec 2026 22:53:05: 48	4	5.0489113284947934e-05 
+INFO  @ Fri, 11 Dec 2026 22:53:05: 31	4	5.0489113284947934e-05 
+INFO  @ Fri, 11 Dec 2026 22:53:05: 21	4	5.0489113284947934e-05 
+INFO  @ Fri, 11 Dec 2026 22:53:05: 41	4	5.0489113284947934e-05 
+INFO  @ Fri, 11 Dec 2026 22:53:05: 26	3	3.786683496371095e-05 
+INFO  @ Fri, 11 Dec 2026 22:53:05: 24	3	3.786683496371095e-05 
+INFO  @ Fri, 11 Dec 2026 22:53:05: 46	3	3.786683496371095e-05 
+INFO  @ Fri, 11 Dec 2026 22:53:05: 27	2	2.5244556642473967e-05 
+INFO  @ Fri, 11 Dec 2026 22:53:05: 23	2	2.5244556642473967e-05 
+INFO  @ Fri, 11 Dec 2026 22:53:05: 10	2	2.5244556642473967e-05 
+INFO  @ Fri, 11 Dec 2026 22:53:05: 32	2	2.5244556642473967e-05 
+INFO  @ Fri, 11 Dec 2026 22:53:05: 37	1	1.2622278321236984e-05 
+INFO  @ Fri, 11 Dec 2026 22:53:05: 29	1	1.2622278321236984e-05 
+INFO  @ Fri, 11 Dec 2026 22:53:05: 51	1	1.2622278321236984e-05 
+INFO  @ Fri, 11 Dec 2026 22:53:05: 50	1	1.2622278321236984e-05 
+INFO  @ Fri, 11 Dec 2026 22:53:05: 28	1	1.2622278321236984e-05 
+INFO  @ Fri, 11 Dec 2026 22:53:05: 44	1	1.2622278321236984e-05 
+INFO  @ Fri, 11 Dec 2026 22:53:05: 25	1	1.2622278321236984e-05 
+INFO  @ Fri, 11 Dec 2026 22:53:05: Auto determination of trim5 results: 0 
+INFO  @ Fri, 11 Dec 2026 22:53:05: Possible gRNA lengths:20 
+INFO  @ Fri, 11 Dec 2026 22:53:05: Processing 0M reads .. 
+INFO  @ Fri, 11 Dec 2026 22:53:07: Total: 787032. 
+INFO  @ Fri, 11 Dec 2026 22:53:07: Mapped: 619864. 
+INFO  @ Fri, 11 Dec 2026 22:53:07: 300 out of 301 control sgRNAs are found in count table. 
+DEBUG @ Fri, 11 Dec 2026 22:53:07: Initial (total) size factor: 1.1425776929582963 0.9486079327039937 1.118479126198134 0.8499509569841126 
+DEBUG @ Fri, 11 Dec 2026 22:53:07: Median factor: 1.224593662517957 0.965117795823207 1.0826811832473469 0.7973570862058371 
+INFO  @ Fri, 11 Dec 2026 22:53:07: Final size factor: 1.224593662517957 0.965117795823207 1.0826811832473469 0.7973570862058371 
+INFO  @ Fri, 11 Dec 2026 22:53:07: Summary of file /cluster/facility/hlhuang/zifeng001/ZF141_SJ_day7_14_screening/final/CRISPR-screening-data-analysis/cutadapt/S6_1.trm.fq.gz: 
+INFO  @ Fri, 11 Dec 2026 22:53:07: label	Day7.5_Tpex_1 
+INFO  @ Fri, 11 Dec 2026 22:53:07: reads	782092 
+INFO  @ Fri, 11 Dec 2026 22:53:07: mappedreads	461110 
+INFO  @ Fri, 11 Dec 2026 22:53:07: totalsgrnas	3556 
+INFO  @ Fri, 11 Dec 2026 22:53:07: zerosgrnas	36 
+INFO  @ Fri, 11 Dec 2026 22:53:07: giniindex	0.14074013783360095 
+INFO  @ Fri, 11 Dec 2026 22:53:07: Summary of file /cluster/facility/hlhuang/zifeng001/ZF141_SJ_day7_14_screening/final/CRISPR-screening-data-analysis/cutadapt/S7_1.trm.fq.gz: 
+INFO  @ Fri, 11 Dec 2026 22:53:07: label	Day7.5_Tpex_2 
+INFO  @ Fri, 11 Dec 2026 22:53:07: reads	781519 
+INFO  @ Fri, 11 Dec 2026 22:53:07: mappedreads	555397 
+INFO  @ Fri, 11 Dec 2026 22:53:07: totalsgrnas	3556 
+INFO  @ Fri, 11 Dec 2026 22:53:07: zerosgrnas	24 
+INFO  @ Fri, 11 Dec 2026 22:53:07: giniindex	0.12729726591650958 
+INFO  @ Fri, 11 Dec 2026 22:53:07: Summary of file /cluster/facility/hlhuang/zifeng001/ZF141_SJ_day7_14_screening/final/CRISPR-screening-data-analysis/cutadapt/S1_1.trm.fq.gz: 
+INFO  @ Fri, 11 Dec 2026 22:53:07: label	Input_1 
+INFO  @ Fri, 11 Dec 2026 22:53:07: reads	785729 
+INFO  @ Fri, 11 Dec 2026 22:53:07: mappedreads	471045 
+INFO  @ Fri, 11 Dec 2026 22:53:07: totalsgrnas	3556 
+INFO  @ Fri, 11 Dec 2026 22:53:07: zerosgrnas	7 
+INFO  @ Fri, 11 Dec 2026 22:53:07: giniindex	0.10582377118387709 
+INFO  @ Fri, 11 Dec 2026 22:53:07: Summary of file /cluster/facility/hlhuang/zifeng001/ZF141_SJ_day7_14_screening/final/CRISPR-screening-data-analysis/cutadapt/S2_1.trm.fq.gz: 
+INFO  @ Fri, 11 Dec 2026 22:53:07: label	Input_2 
+INFO  @ Fri, 11 Dec 2026 22:53:07: reads	787032 
+INFO  @ Fri, 11 Dec 2026 22:53:07: mappedreads	619864 
+INFO  @ Fri, 11 Dec 2026 22:53:07: totalsgrnas	3556 
+INFO  @ Fri, 11 Dec 2026 22:53:07: zerosgrnas	6 
+INFO  @ Fri, 11 Dec 2026 22:53:07: giniindex	0.0985445594140043 
+INFO  @ Fri, 11 Dec 2026 22:53:07: Loading Rnw template file: /cluster/facility/hlhuang/miniconda3/envs/crispr-screen-analysis/lib/python3.10/site-packages/mageck/count_report.Rmd. 
+DEBUG @ Fri, 11 Dec 2026 22:53:07: Setting up the visualization module... 
+INFO  @ Fri, 11 Dec 2026 22:53:07: Loading Rnw template file: /cluster/facility/hlhuang/miniconda3/envs/crispr-screen-analysis/lib/python3.10/site-packages/mageck/fastq_template.Rnw. 
+DEBUG @ Fri, 11 Dec 2026 22:53:07: Setting up the visualization module... 

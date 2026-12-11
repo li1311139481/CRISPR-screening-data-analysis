@@ -173,7 +173,7 @@ The corresponding fastq files in each row are listed in Table 3.
 
 <<label=tab1,echo=FALSE,results=tex>>=
 library(xtable)
-filelist=c("/root/zf/crispr/CRISPR-screening-data- analysis/cutadapt/S1_1.trm.fq.gz","/root/zf/crispr/CRISPR-screening-data- analysis/cutadapt/S2_1.trm.fq.gz","/root/zf/crispr/CRISPR-screening-data- analysis/cutadapt/S3_1.trm.fq.gz","/root/zf/crispr/CRISPR-screening-data- analysis/cutadapt/S4_1.trm.fq.gz","/root/zf/crispr/CRISPR-screening-data- analysis/cutadapt/S5_1.trm.fq.gz");
+filelist=c("/cluster/facility/hlhuang/zifeng001/ZF141_SJ_day7_ 14_screening/final/CRISPR-screening-data- analysis/cutadapt/S1_1.trm.fq.gz","/cluster/facility/hlhuang/zifeng001/ZF141_SJ_day7_ 14_screening/final/CRISPR-screening-data- analysis/cutadapt/S2_1.trm.fq.gz","/cluster/facility/hlhuang/zifeng001/ZF141_SJ_day7_ 14_screening/final/CRISPR-screening-data- analysis/cutadapt/S3_1.trm.fq.gz","/cluster/facility/hlhuang/zifeng001/ZF141_SJ_day7_ 14_screening/final/CRISPR-screening-data- analysis/cutadapt/S4_1.trm.fq.gz","/cluster/facility/hlhuang/zifeng001/ZF141_SJ_day7_ 14_screening/final/CRISPR-screening-data- analysis/cutadapt/S5_1.trm.fq.gz");
 labellist=c("Input_1","Input_2","Day7.5_Total_1","Day7.5_Total_2","Day7.5_Total_3");
 reads=c(785729,787032,785048,786987,769770);
 mappedreads=c(471045,619864,493897,629405,612186);

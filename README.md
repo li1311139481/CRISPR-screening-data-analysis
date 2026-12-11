@@ -140,6 +140,7 @@ CRISPR-screening-data-analysis/
 ├── LICENSE
 ├── .gitignore
 ├── meta.data.csv
+├── meta.data_all.csv
 ├── environment.yml
 ├── requirements.txt
 ├── scripts/
@@ -245,6 +246,12 @@ Input_2,S2,Input
 Day7.5_Total_1,S3,Day7.5_Total
 Day7.5_Total_2,S4,Day7.5_Total
 ```
+
+### meta.data_all.csv
+
+`meta.data_all.csv` lists the sample grouping for the complete dataset reported in the accompanying paper (22 samples across all time points and sorted populations). It uses the same three columns as `meta.data.csv` and is provided as a reference for the full study design.
+
+The `meta.data.csv` used by the demo run covers only the 7 samples included in `rawdata/` and `expected_results/` (Input, Day7.5_Total and Day7.5_Tpex), so that the example can be reproduced in full. To analyse the whole dataset, replace `meta.data.csv` with `meta.data_all.csv` once the corresponding FASTQ files are in place.
 
 ### sgRNA library file
 
