@@ -25,9 +25,9 @@ def main() -> None:
     parser.add_argument("-p", "--parallel", type=int, required=True, help="Number of parallel MAGeCK jobs")
     parser.add_argument("-m", "--metadata", default=None, help="Path to meta.data.csv (default: DIR/meta.data.csv)")
     parser.add_argument("--submit", action="store_true",
-                        help="Submit run.slurm automatically. If Slurm (sbatch) is not "
-                             "available on this machine, no submission is attempted; a "
-                             "warning with manual run instructions is printed instead.")
+                        help="Run the job automatically. Submits run.slurm with sbatch when "
+                             "Slurm is available; when sbatch is missing or the submission "
+                             "fails, runs the same script with bash instead.")
     parser.add_argument("--nodelist", default=None, help="Slurm nodelist (e.g. node2), omit if not needed")
     parser.add_argument("--partition", default=None, help="Slurm partition name (omit to use the cluster default)")
     parser.add_argument("--python", default=sys.executable,
@@ -50,12 +50,16 @@ def main() -> None:
     prefix = args.prefix
     parallel = args.parallel
 
-    # Never run more concurrent MAGeCK jobs than the machine has CPUs.
+    # Thread budget: the smaller of 16 and half the available CPUs. Each MAGeCK
+    # job is single-threaded (mageck.py does not pass --threads), so the number
+    # of concurrent jobs equals the total thread count of this stage.
     available = os.cpu_count() or 1
-    if parallel > available:
-        print(f"[WARN] requested -p {parallel} but only {available} CPUs are available; "
-              f"using {available}.")
-        parallel = available
+    half = max(1, available // 2)
+    budget = min(half, 16)
+    if parallel > budget:
+        print(f"[WARN] requested -p {parallel}; using {budget} instead "
+              f"(thread budget: smaller of 16 and half of {available} CPUs).")
+        parallel = budget
 
     script_dir = os.path.dirname(os.path.abspath(__file__))
     mageck_wrapper = args.mageck_wrapper or os.path.join(script_dir, "mageck.py")
@@ -208,15 +212,20 @@ parallel --jobs {parallel} < {command_file}
     print(bar + "\n")
 
     if not args.submit:
-        print("Nothing was submitted. Re-run with --submit to submit it automatically.")
+        print("Nothing was submitted. Re-run with --submit to run it automatically")
+        print("(sbatch when Slurm is available, bash otherwise).")
         return
 
     sbatch = shutil.which("sbatch")
     if sbatch is None:
-        # No Slurm on this machine: do not fail, but make it impossible to miss.
+        # No Slurm on this machine. run.slurm is an ordinary bash script apart
+        # from its #SBATCH comments, so run it directly instead of giving up.
         print("WARNING: 'sbatch' not found - this machine has NO Slurm workload manager.")
-        print("         Nothing was submitted. Run the job with:")
-        print(f"           bash {slurm_file}")
+        print(f"         Running the job with bash instead: {slurm_file}")
+        print("=" * 74, flush=True)
+        sb.run(["bash", slurm_file], check=True)
+        print("=" * 74)
+        print("Job finished.")
         return
 
     print("Submitting Slurm job")
@@ -224,16 +233,16 @@ parallel --jobs {parallel} < {command_file}
         sb.run([sbatch, slurm_file], check=True)
     except (sb.CalledProcessError, OSError) as exc:
         # sbatch exists but the submission was rejected (no partition available,
-        # account/QOS problem, controller unreachable, ...). The generated script
-        # is still valid bash, so tell the user how to run it directly instead of
-        # leaving them with a traceback.
+        # account/QOS problem, controller unreachable, ...). Fall back to bash,
+        # which runs exactly the same steps.
         print("\n" + "=" * 74)
         print("WARNING: 'sbatch' failed, the job was NOT submitted.")
         print(f"         {exc}")
-        print("")
-        print("         run.slurm is a plain bash script, so run the same job directly:")
-        print(f"           bash {slurm_file}")
+        print(f"         Falling back to bash: {slurm_file}")
+        print("=" * 74, flush=True)
+        sb.run(["bash", slurm_file], check=True)
         print("=" * 74)
+        print("Job finished.")
         return
 
 

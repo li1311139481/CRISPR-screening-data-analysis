@@ -22,9 +22,10 @@ set -euo pipefail
 #     bash examples/demo_run.sh ${DIR}
 #
 # Optional knobs: THREADS / PARALLEL can be overridden by setting
-#   THREADS=32 PARALLEL=8 bash examples/demo_run.sh ${DIR}
-# Both default to values suited to a large server and are automatically
-# lowered to the CPU count when the machine is smaller.
+#   THREADS=8 PARALLEL=8 bash examples/demo_run.sh ${DIR}
+# Both default to a thread budget of min(16, half the CPUs) so the run does
+# not monopolise a shared machine. MAGeCK jobs are single-threaded, so
+# PARALLEL concurrent jobs consume PARALLEL threads in total.
 # ============================================================
 
 # Project directory (data) is passed as the first argument.
@@ -35,21 +36,38 @@ if [ $# -lt 1 ]; then
 fi
 DIR="${1}"
 
-THREADS="${THREADS:-32}"
+THREADS="${THREADS:-}"
 PARALLEL="${PARALLEL:-8}"
 
-# Cap both values to the number of CPUs actually available. THREADS is passed
-# to cutadapt (threads inside one process) and PARALLEL is the number of
-# concurrent MAGeCK jobs, so they are capped separately against the same total.
+# Thread budget: the smaller of 16 and half of the available CPUs. Half leaves
+# room for the rest of the machine, and 16 is already more than enough for
+# cutadapt to saturate a single input file.
 AVAILABLE=$(nproc 2>/dev/null || getconf _NPROCESSORS_ONLN 2>/dev/null || echo 1)
-if [[ "${THREADS}" -gt "${AVAILABLE}" ]]; then
-    echo "Requested ${THREADS} threads but only ${AVAILABLE} CPUs are available; using ${AVAILABLE}."
-    THREADS="${AVAILABLE}"
+HALF=$(( AVAILABLE / 2 ))
+if (( HALF < 1 )); then
+    HALF=1
 fi
-if [[ "${PARALLEL}" -gt "${AVAILABLE}" ]]; then
-    echo "Requested ${PARALLEL} parallel jobs but only ${AVAILABLE} CPUs are available; using ${AVAILABLE}."
-    PARALLEL="${AVAILABLE}"
+BUDGET=$(( HALF < 16 ? HALF : 16 ))
+
+# cutadapt runs one file at a time, so THREADS alone is its footprint.
+if [[ -z "${THREADS}" ]]; then
+    THREADS="${BUDGET}"
+elif [[ "${THREADS}" -gt "${BUDGET}" ]]; then
+    echo "Requested ${THREADS} threads; using ${BUDGET} instead (thread budget)."
+    THREADS="${BUDGET}"
 fi
+
+# The MAGeCK stage runs PARALLEL concurrent jobs, and mageck.py does not pass
+# --threads to MAGeCK, so each job is single-threaded: PARALLEL jobs use
+# PARALLEL threads in total and must fit inside the same budget.
+if [[ "${PARALLEL}" -gt "${BUDGET}" ]]; then
+    echo "Requested ${PARALLEL} parallel jobs; using ${BUDGET} instead (thread budget)."
+    PARALLEL="${BUDGET}"
+fi
+
+echo "Thread budget: ${BUDGET} (smaller of 16 and half of ${AVAILABLE} CPUs)"
+echo "  cutadapt:  ${THREADS} threads"
+echo "  MAGeCK:    ${PARALLEL} concurrent jobs x 1 thread = ${PARALLEL} threads"
 
 # The scripts below reference ./scripts, ./config and ./rawdata,
 # so the repository root must be the current working directory.

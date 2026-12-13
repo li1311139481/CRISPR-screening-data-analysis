@@ -3,19 +3,30 @@ set -euo pipefail
 
 if [[ $# -lt 1 ]]; then
     echo "Usage: bash scripts/run_cutadapt.sh <PROJECT_DIR> [THREADS]"
-    echo "       THREADS defaults to 32, or to the CPU count if the machine has fewer."
+    echo "       THREADS defaults to the thread budget: the smaller of 16 and half the CPUs."
     exit 1
 fi
 
 DIR="$1"
-THREADS="${2:-32}"
+THREADS="${2:-}"
 
-# Never ask for more threads than the machine has.
+# Thread budget: the smaller of 16 and half the available CPUs. Taking half
+# leaves room for the rest of the machine, and the cap of 16 is already far
+# more than cutadapt needs to saturate a single input file.
 AVAILABLE=$(nproc 2>/dev/null || getconf _NPROCESSORS_ONLN 2>/dev/null || echo 1)
-if [[ "${THREADS}" -gt "${AVAILABLE}" ]]; then
-    echo "Requested ${THREADS} threads but only ${AVAILABLE} CPUs are available; using ${AVAILABLE}."
-    THREADS="${AVAILABLE}"
+HALF=$(( AVAILABLE / 2 ))
+if (( HALF < 1 )); then
+    HALF=1
 fi
+MAX_THREADS=$(( HALF < 16 ? HALF : 16 ))
+
+if [[ -z "${THREADS}" ]]; then
+    THREADS="${MAX_THREADS}"
+elif [[ "${THREADS}" -gt "${MAX_THREADS}" ]]; then
+    echo "Requested ${THREADS} threads; using ${MAX_THREADS} instead (smaller of 16 and half of ${AVAILABLE} CPUs)."
+    THREADS="${MAX_THREADS}"
+fi
+echo "Using ${THREADS} threads."
 
 mkdir -p "${DIR}/cutadapt"
 
