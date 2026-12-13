@@ -50,9 +50,9 @@ def main() -> None:
     prefix = args.prefix
     parallel = args.parallel
 
-    # Thread budget: the smaller of 16 and half the available CPUs. Each MAGeCK
-    # job is single-threaded (mageck.py does not pass --threads), so the number
-    # of concurrent jobs equals the total thread count of this stage.
+    # Thread budget: the smaller of 16 and half the available CPUs. MAGeCK
+    # count/test have no threading option, so each job is single-threaded and
+    # the number of concurrent jobs equals the total thread count of this stage.
     available = os.cpu_count() or 1
     half = max(1, available // 2)
     budget = min(half, 16)

@@ -57,8 +57,8 @@ elif [[ "${THREADS}" -gt "${BUDGET}" ]]; then
     THREADS="${BUDGET}"
 fi
 
-# The MAGeCK stage runs PARALLEL concurrent jobs, and mageck.py does not pass
-# --threads to MAGeCK, so each job is single-threaded: PARALLEL jobs use
+# The MAGeCK stage runs PARALLEL concurrent jobs. MAGeCK count/test have no
+# threading option, so each job is single-threaded: PARALLEL jobs use
 # PARALLEL threads in total and must fit inside the same budget.
 if [[ "${PARALLEL}" -gt "${BUDGET}" ]]; then
     echo "Requested ${PARALLEL} parallel jobs; using ${BUDGET} instead (thread budget)."

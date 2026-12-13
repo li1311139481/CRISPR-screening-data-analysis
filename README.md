@@ -274,7 +274,7 @@ python3 scripts/screening_run_all.py \
 | `-c` | Control sgRNA ID list |
 | `-m` | Metadata CSV path (default: `DIR/meta.data.csv`) |
 | `-n` | Prefix for result directory names |
-| `-p` | Number of concurrent MAGeCK jobs; each job is single-threaded, so this is also the thread count. Lowered to the thread budget if larger |
+| `-p` | Number of concurrent MAGeCK jobs. `mageck count`/`test` have no threading option, so each job is single-threaded and this is also the thread count. Lowered to the thread budget if larger |
 | `--with-postprocess` | After count/test, also merge counts, run library QC and generate MAGeCKFlute reports |
 | `--submit` | Run the job automatically: submits with `sbatch` when Slurm works, otherwise runs `run.slurm` with `bash` |
 | `--nodelist` | Slurm nodelist (e.g. `node2`) |
