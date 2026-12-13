@@ -251,6 +251,8 @@ bash scripts/run_cutadapt.sh ${DIR} 32      # 32 = threads
 
 The script reads `rawdata/*/*_1.f*q.gz`, extracts the spacer between the two adapter flanks, and writes `cutadapt/<sample_number>_1.trm.fq.gz`.
 
+If the requested thread count exceeds the number of CPUs on the machine, the script lowers it automatically and says so, so the default of 32 is safe to leave in place on a laptop or a small server.
+
 ### Step 2 — Generate and run all pairwise MAGeCK comparisons
 
 ```bash
@@ -271,7 +273,7 @@ python3 scripts/screening_run_all.py \
 | `-c` | Control sgRNA ID list |
 | `-m` | Metadata CSV path (default: `DIR/meta.data.csv`) |
 | `-n` | Prefix for result directory names |
-| `-p` | Number of parallel MAGeCK jobs |
+| `-p` | Number of parallel MAGeCK jobs (lowered automatically if it exceeds the CPU count) |
 | `--with-postprocess` | After count/test, also merge counts, run library QC and generate MAGeCKFlute reports |
 | `--submit` | Submit the Slurm job automatically; without Slurm it prints run instructions instead of failing |
 | `--nodelist` | Slurm nodelist (e.g. `node2`) |
@@ -304,7 +306,16 @@ bash ${DIR}/commands.sh
 python3 scripts/postprocess.py -d ${DIR} -n TF --qc --flute
 ```
 
-`sbatch` is auto-detected. If it is missing from `PATH` (workstation, local server, container), `--submit` prints a warning and the same instructions, then exits successfully.
+`sbatch` is auto-detected, and the submission is only attempted when it works. Both cases below leave you with the same fallback rather than an error:
+
+- **`sbatch` is missing from `PATH`** (workstation, local server, container) — `--submit` prints a warning and the run instructions, then exits successfully.
+- **`sbatch` is present but the submission is rejected** (no partition, account or QOS problem, controller unreachable) — `--submit` prints the reason and the same instructions, then exits successfully.
+
+In either case the generated `run.slurm` is still complete, because it is an ordinary bash script, so run the job yourself with:
+
+```bash
+bash ${DIR}/run.slurm
+```
 
 ### Step 3 — Inspect the results
 
@@ -449,6 +460,8 @@ Both are descriptive. Apply your own acceptance criteria; typical published cut-
 | `SyntaxError` on the first type annotation | `python` on `PATH` is Python 2. Call the script with `python3`, and see the `--python` option |
 | Missing-file error at step 2 | A `rawdata/` subdirectory or FASTQ prefix does not match `sample_number` in the metadata |
 | `sbatch: command not found` | Slurm is absent. Run `bash run.slurm` instead |
+| `sbatch: error: Invalid partition name specified` (or any other `sbatch` rejection) | The cluster refused the submission. `run.slurm` is plain bash, so run it directly: `bash run.slurm` |
+| cutadapt warns it is using fewer threads than requested | The machine has fewer CPUs than the requested count. The script caps it automatically; nothing to fix |
 | MAGeCKFlute fails to install | Install from Bioconductor: `Rscript -e 'BiocManager::install("MAGeCKFlute")'` |
 | A comparison is skipped on re-run | `VolcanoView.pdf` already exists and acts as a completion marker. Delete it to force recomputation |
 | Adapter not found / very low mapping rate | The library uses a different vector backbone. Edit the adapter in `scripts/run_cutadapt.sh` |

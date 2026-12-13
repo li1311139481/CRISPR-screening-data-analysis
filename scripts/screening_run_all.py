@@ -50,6 +50,13 @@ def main() -> None:
     prefix = args.prefix
     parallel = args.parallel
 
+    # Never run more concurrent MAGeCK jobs than the machine has CPUs.
+    available = os.cpu_count() or 1
+    if parallel > available:
+        print(f"[WARN] requested -p {parallel} but only {available} CPUs are available; "
+              f"using {available}.")
+        parallel = available
+
     script_dir = os.path.dirname(os.path.abspath(__file__))
     mageck_wrapper = args.mageck_wrapper or os.path.join(script_dir, "mageck.py")
 
@@ -213,7 +220,21 @@ parallel --jobs {parallel} < {command_file}
         return
 
     print("Submitting Slurm job")
-    sb.run([sbatch, slurm_file], check=True)
+    try:
+        sb.run([sbatch, slurm_file], check=True)
+    except (sb.CalledProcessError, OSError) as exc:
+        # sbatch exists but the submission was rejected (no partition available,
+        # account/QOS problem, controller unreachable, ...). The generated script
+        # is still valid bash, so tell the user how to run it directly instead of
+        # leaving them with a traceback.
+        print("\n" + "=" * 74)
+        print("WARNING: 'sbatch' failed, the job was NOT submitted.")
+        print(f"         {exc}")
+        print("")
+        print("         run.slurm is a plain bash script, so run the same job directly:")
+        print(f"           bash {slurm_file}")
+        print("=" * 74)
+        return
 
 
 if __name__ == "__main__":

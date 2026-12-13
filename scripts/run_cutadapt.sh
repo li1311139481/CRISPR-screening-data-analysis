@@ -3,11 +3,19 @@ set -euo pipefail
 
 if [[ $# -lt 1 ]]; then
     echo "Usage: bash scripts/run_cutadapt.sh <PROJECT_DIR> [THREADS]"
+    echo "       THREADS defaults to 32, or to the CPU count if the machine has fewer."
     exit 1
 fi
 
 DIR="$1"
 THREADS="${2:-32}"
+
+# Never ask for more threads than the machine has.
+AVAILABLE=$(nproc 2>/dev/null || getconf _NPROCESSORS_ONLN 2>/dev/null || echo 1)
+if [[ "${THREADS}" -gt "${AVAILABLE}" ]]; then
+    echo "Requested ${THREADS} threads but only ${AVAILABLE} CPUs are available; using ${AVAILABLE}."
+    THREADS="${AVAILABLE}"
+fi
 
 mkdir -p "${DIR}/cutadapt"
 
